@@ -1,0 +1,43 @@
+# Keeps the Render free web service awake.
+#
+# Render spins a free web service down after 15 minutes without inbound
+# traffic, and waking it up again takes ~50 seconds. This workflow pings
+# /health every 5 minutes for ~65 minutes per run, and a new run starts
+# every hour, so the service never idles long enough to sleep even when
+# GitHub delays the schedule.
+#
+# Public repo on purpose: Actions minutes are free for public repos, and
+# nothing private lives here — /health is a public endpoint that returns
+# only a status, the lecture count and the deployed commit.
+name: keepalive
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Ping /health every 5 minutes for 65 minutes
+        run: |
+          url="https://med-notes-bot.onrender.com/health"
+          deadline=$((SECONDS + 65 * 60))
+          pings=0
+          fails=0
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            ts=$(date -u +%H:%M:%SZ)
+            code=$(curl -sS -m 90 -o /tmp/h.json -w '%{http_code}' "$url") || code=000
+            body=$(head -c 200 /tmp/h.json 2>/dev/null || true)
+            pings=$((pings + 1))
+            echo "$ts ping #$pings HTTP $code $body"
+            [ "$code" = "200" ] || fails=$((fails + 1))
+            sleep 300
+          done
+          echo "done: pings=$pings fails=$fails"
+          [ "$fails" -eq 0 ]
