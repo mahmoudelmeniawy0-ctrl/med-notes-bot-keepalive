@@ -1,18 +1,15 @@
-# med-notes-bot-keepalive
+# med-notes-bot-keepalive — retired
 
-Keeps the Telegram notes bot's Render free web service awake.
+This repository briefly held a scheduled GitHub Actions workflow that pinged
+the health endpoint of a Render free web service, to stop it spinning down
+after 15 minutes of inactivity.
 
-Render spins a free web service down after 15 minutes without inbound
-traffic, and waking it up takes ~50 seconds. This repo only exists to ping
-the bot's public health endpoint on a schedule:
+**It was removed on purpose.** Running long scheduled jobs in a public
+repository just to keep another service warm is not a legitimate use of
+GitHub Actions, and nothing should be built on it.
 
-- `.github/workflows/keepalive.yml` — every hour a job runs for ~65 minutes
-  and pings `https://med-notes-bot.onrender.com/health` every 5 minutes.
-- `.github/workflows/keep-active.yml` — a weekly commit so GitHub does not
-  disable the schedule after 60 days of repository inactivity.
+Nothing runs here now: no workflows, no schedules, no secrets.
 
-Nothing private lives here: `/health` is a public endpoint that returns a
-status, the lecture count, the deployed commit and the size of each lecture
-file. The bot itself is in a separate private repository.
-
-Actions minutes are free for public repositories, which is why this is public.
+If the bot needs to stay warm, use a tool built for that — a free uptime
+monitor such as UptimeRobot, checking `https://med-notes-bot.onrender.com/health`
+every 5 minutes. The bot itself lives in a separate private repository.
